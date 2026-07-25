@@ -192,6 +192,37 @@ class AppStrings {
       'en': 'Filter by date (optional)',
     },
     'results': {'es': 'resultados', 'en': 'results'},
+    'data': {'es': 'DATOS', 'en': 'DATA'},
+    'clearExpenses': {'es': 'Borrar todos los gastos', 'en': 'Delete all expenses'},
+    'clearExpensesDesc': {
+      'es': 'Elimina los gastos, conserva las categorías',
+      'en': 'Removes expenses, keeps categories',
+    },
+    'resetAll': {'es': 'Borrar todos los datos', 'en': 'Delete all data'},
+    'resetAllDesc': {
+      'es': 'Elimina todo y deja las categorías por defecto',
+      'en': 'Wipes everything, restores default categories',
+    },
+    'confirmClearExpenses': {
+      'es': '¿Borrar todos los gastos?',
+      'en': 'Delete all expenses?',
+    },
+    'confirmClearExpensesBody': {
+      'es': 'Esta acción no se puede deshacer. Tus categorías se conservarán.',
+      'en': 'This action cannot be undone. Your categories will be kept.',
+    },
+    'confirmResetAll': {
+      'es': '¿Borrar todos los datos?',
+      'en': 'Delete all data?',
+    },
+    'confirmResetAllBody': {
+      'es':
+          'Esta acción no se puede deshacer. Se eliminarán todos los gastos y categorías, dejando solo las categorías por defecto.',
+      'en':
+          'This action cannot be undone. All expenses and categories will be removed, leaving only the default categories.',
+    },
+    'expensesCleared': {'es': 'Gastos eliminados', 'en': 'Expenses deleted'},
+    'dataReset': {'es': 'Datos restablecidos', 'en': 'Data reset'},
   };
 
   static String of(BuildContext context, String key, [List<String>? args]) =>
