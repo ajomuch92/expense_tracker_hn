@@ -114,5 +114,26 @@ class DbHelper {
     await db.delete('expenses', where: 'id = ?', whereArgs: [id]);
   }
 
+  // ----------------- Bulk / reset -----------------
+
+  /// Deletes every expense, leaving categories untouched.
+  Future<void> deleteAllExpenses() async {
+    final db = await database;
+    await db.delete('expenses');
+  }
+
+  /// Wipes all data (expenses + categories) and reseeds the default
+  /// categories, restoring the app to its first-launch state.
+  Future<void> resetAllData() async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.delete('expenses');
+      await txn.delete('categories');
+      for (final category in buildDefaultCategories()) {
+        await txn.insert('categories', category.toMap());
+      }
+    });
+  }
+
   static String newId() => _uuid.v4();
 }
