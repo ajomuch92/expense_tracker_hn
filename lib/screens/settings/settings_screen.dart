@@ -2,10 +2,72 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../providers/expense_provider.dart';
 import '../../providers/settings_provider.dart';
+import '../../widgets/app_toast.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
+
+  Future<bool> _confirm(
+    BuildContext context, {
+    required String title,
+    required String body,
+  }) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(title),
+        content: Text(body),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(context.tr('cancel')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.error,
+            ),
+            child: Text(context.tr('delete')),
+          ),
+        ],
+      ),
+    );
+    return confirmed ?? false;
+  }
+
+  Future<void> _clearExpenses(BuildContext context) async {
+    final ok = await _confirm(
+      context,
+      title: context.trRead('confirmClearExpenses'),
+      body: context.trRead('confirmClearExpensesBody'),
+    );
+    if (!ok || !context.mounted) return;
+    try {
+      await context.read<ExpenseProvider>().clearAllExpenses();
+    } catch (_) {
+      if (context.mounted) AppToast.error(context, context.tr('unexpectedError'));
+      return;
+    }
+    if (context.mounted) AppToast.success(context, context.tr('expensesCleared'));
+  }
+
+  Future<void> _resetAll(BuildContext context) async {
+    final ok = await _confirm(
+      context,
+      title: context.trRead('confirmResetAll'),
+      body: context.trRead('confirmResetAllBody'),
+    );
+    if (!ok || !context.mounted) return;
+    try {
+      await context.read<ExpenseProvider>().resetAllData();
+    } catch (_) {
+      if (context.mounted) AppToast.error(context, context.tr('unexpectedError'));
+      return;
+    }
+    if (context.mounted) AppToast.success(context, context.tr('dataReset'));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -81,8 +143,53 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 20),
+          _SectionLabel(context.tr('data')),
+          Card(
+            child: Column(
+              children: [
+                _DangerTile(
+                  icon: Icons.delete_sweep_rounded,
+                  label: context.tr('clearExpenses'),
+                  subtitle: context.tr('clearExpensesDesc'),
+                  onTap: () => _clearExpenses(context),
+                ),
+                const Divider(height: 1),
+                _DangerTile(
+                  icon: Icons.restart_alt_rounded,
+                  label: context.tr('resetAll'),
+                  subtitle: context.tr('resetAllDesc'),
+                  onTap: () => _resetAll(context),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
         ],
       ),
+    );
+  }
+}
+
+class _DangerTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String subtitle;
+  final VoidCallback onTap;
+  const _DangerTile({
+    required this.icon,
+    required this.label,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final error = Theme.of(context).colorScheme.error;
+    return ListTile(
+      leading: Icon(icon, color: error),
+      title: Text(label, style: TextStyle(color: error)),
+      subtitle: Text(subtitle),
+      onTap: onTap,
     );
   }
 }

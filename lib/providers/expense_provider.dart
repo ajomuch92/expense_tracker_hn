@@ -158,4 +158,16 @@ class ExpenseProvider extends ChangeNotifier {
     await _db.deleteCategory(id);
     await load();
   }
+
+  /// Deletes every expense, keeping categories.
+  Future<void> clearAllExpenses() async {
+    await _db.deleteAllExpenses();
+    await load();
+  }
+
+  /// Wipes all data and restores the default categories.
+  Future<void> resetAllData() async {
+    await _db.resetAllData();
+    await load();
+  }
 }
