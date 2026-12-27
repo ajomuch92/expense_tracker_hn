@@ -249,6 +249,17 @@ class AppStrings {
     },
     'aiTestAndSave': {'es': 'Probar y guardar', 'en': 'Test and save'},
     'aiRemove': {'es': 'Quitar configuración', 'en': 'Remove setup'},
+    'aiClearConfig': {'es': 'Borrar configuración de IA', 'en': 'Delete AI setup'},
+    'aiClearConfigDesc': {
+      'es': 'Elimina el proveedor y la API key guardados',
+      'en': 'Removes the saved provider and API key',
+    },
+    'confirmAiClear': {'es': '¿Borrar la configuración de IA?', 'en': 'Delete the AI setup?'},
+    'confirmAiClearBody': {
+      'es': 'Se eliminará la API key de este dispositivo. Tus gastos no se tocan.',
+      'en': 'The API key will be removed from this device. Your expenses are not affected.',
+    },
+    'aiConfigCleared': {'es': 'Configuración de IA eliminada', 'en': 'AI setup deleted'},
     'aiSaved': {'es': 'Asistente configurado', 'en': 'Assistant ready'},
     'aiFillAll': {
       'es': 'Completa API key, modelo y URL base (debe empezar con https://).',

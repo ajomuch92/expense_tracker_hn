@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/expense_provider.dart';
 import '../../providers/settings_provider.dart';
+import '../../services/ai_service.dart';
 import '../../widgets/app_toast.dart';
 import '../ai/ai_chat_screen.dart';
 
@@ -68,6 +69,22 @@ class SettingsScreen extends StatelessWidget {
       return;
     }
     if (context.mounted) AppToast.success(context, context.tr('dataReset'));
+  }
+
+  Future<void> _clearAiConfig(BuildContext context) async {
+    final ok = await _confirm(
+      context,
+      title: context.trRead('confirmAiClear'),
+      body: context.trRead('confirmAiClearBody'),
+    );
+    if (!ok || !context.mounted) return;
+    try {
+      await AiConfig.clear();
+    } catch (_) {
+      if (context.mounted) AppToast.error(context, context.tr('unexpectedError'));
+      return;
+    }
+    if (context.mounted) AppToast.success(context, context.tr('aiConfigCleared'));
   }
 
   @override
@@ -172,6 +189,13 @@ class SettingsScreen extends StatelessWidget {
                   label: context.tr('resetAll'),
                   subtitle: context.tr('resetAllDesc'),
                   onTap: () => _resetAll(context),
+                ),
+                const Divider(height: 1),
+                _DangerTile(
+                  icon: Icons.key_off_rounded,
+                  label: context.tr('aiClearConfig'),
+                  subtitle: context.tr('aiClearConfigDesc'),
+                  onTap: () => _clearAiConfig(context),
                 ),
               ],
             ),
