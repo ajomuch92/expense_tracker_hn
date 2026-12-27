@@ -223,6 +223,60 @@ class AppStrings {
     },
     'expensesCleared': {'es': 'Gastos eliminados', 'en': 'Expenses deleted'},
     'dataReset': {'es': 'Datos restablecidos', 'en': 'Data reset'},
+    'aiSection': {'es': 'ASISTENTE', 'en': 'ASSISTANT'},
+    'aiAssistant': {'es': 'Asistente IA', 'en': 'AI Assistant'},
+    'aiAssistantDesc': {
+      'es': 'Consejos sobre tus gastos. Requiere conexión.',
+      'en': 'Advice on your spending. Needs a connection.',
+    },
+    'aiConfigTitle': {'es': 'Configurar asistente', 'en': 'Assistant setup'},
+    'aiProvider': {'es': 'PROVEEDOR', 'en': 'PROVIDER'},
+    'aiApiKey': {'es': 'API KEY', 'en': 'API KEY'},
+    'aiApiKeyHint': {'es': 'Pega tu API key', 'en': 'Paste your API key'},
+    'aiShowKey': {'es': 'Mostrar API key', 'en': 'Show API key'},
+    'aiHideKey': {'es': 'Ocultar API key', 'en': 'Hide API key'},
+    'aiModel': {'es': 'MODELO', 'en': 'MODEL'},
+    'aiBaseUrl': {'es': 'URL BASE', 'en': 'BASE URL'},
+    'aiAccountIdHint': {
+      'es': 'Reemplaza ACCOUNT_ID por el ID de tu cuenta.',
+      'en': 'Replace ACCOUNT_ID with your account ID.',
+    },
+    'aiPrivacyNote': {
+      'es':
+          'Al chatear se envía al proveedor un resumen de tus gastos (totales, categorías, presupuestos y notas de los gastos más grandes). La API key se guarda solo en este dispositivo.',
+      'en':
+          'Chatting sends the provider a summary of your expenses (totals, categories, budgets and the notes of your largest expenses). The API key is stored only on this device.',
+    },
+    'aiTestAndSave': {'es': 'Probar y guardar', 'en': 'Test and save'},
+    'aiRemove': {'es': 'Quitar configuración', 'en': 'Remove setup'},
+    'aiSaved': {'es': 'Asistente configurado', 'en': 'Assistant ready'},
+    'aiFillAll': {
+      'es': 'Completa API key, modelo y URL base (debe empezar con https://).',
+      'en': 'Fill in API key, model and base URL (it must start with https://).',
+    },
+    'aiRequestFailed': {
+      'es': 'No se pudo obtener respuesta. Inténtalo de nuevo.',
+      'en': "Couldn't get a reply. Try again.",
+    },
+    'aiRefused': {
+      'es': 'El asistente no puede responder a eso.',
+      'en': "The assistant can't answer that.",
+    },
+    'noConnection': {'es': 'Sin conexión a internet', 'en': 'No internet connection'},
+    'aiInputHint': {'es': 'Pregunta sobre tus gastos', 'en': 'Ask about your spending'},
+    'aiSend': {'es': 'Enviar', 'en': 'Send'},
+    'aiThinking': {'es': 'Escribiendo respuesta', 'en': 'Writing a reply'},
+    'aiEmptyTitle': {'es': '¿Qué quieres saber?', 'en': 'What do you want to know?'},
+    'aiEmptyBody': {
+      'es': 'Solo responde sobre tus gastos registrados en la app.',
+      'en': 'It only answers about the expenses you logged in the app.',
+    },
+    'aiSuggestion1': {'es': '¿En qué gasté más este mes?', 'en': 'What did I spend the most on this month?'},
+    'aiSuggestion2': {
+      'es': '¿Cómo voy comparado con el mes pasado?',
+      'en': 'How am I doing compared with last month?',
+    },
+    'aiSuggestion3': {'es': '¿Dónde puedo recortar gastos?', 'en': 'Where can I cut back?'},
   };
 
   static String of(BuildContext context, String key, [List<String>? args]) =>

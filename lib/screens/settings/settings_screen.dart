@@ -5,6 +5,7 @@ import '../../l10n/app_localizations.dart';
 import '../../providers/expense_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../widgets/app_toast.dart';
+import '../ai/ai_chat_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -140,6 +141,18 @@ class SettingsScreen extends StatelessWidget {
                   onTap: () => settings.setLanguage('en'),
                 ),
               ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          _SectionLabel(context.tr('aiSection')),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: ListTile(
+              leading: const Icon(Icons.auto_awesome_rounded),
+              title: Text(context.tr('aiAssistant')),
+              subtitle: Text(context.tr('aiAssistantDesc')),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => AiChatScreen.open(context),
             ),
           ),
           const SizedBox(height: 20),
