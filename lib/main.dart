@@ -46,9 +46,11 @@ class _AppRootState extends State<AppRoot> {
   @override
   Widget build(BuildContext context) {
     if (!_ready) {
-      return const MaterialApp(
+      return MaterialApp(
         debugShowCheckedModeBanner: false,
-        home: Scaffold(body: Center(child: CircularProgressIndicator())),
+        theme: AppTheme.light,
+        darkTheme: AppTheme.dark,
+        home: const Scaffold(body: Center(child: CircularProgressIndicator())),
       );
     }
 

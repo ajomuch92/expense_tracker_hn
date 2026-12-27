@@ -84,11 +84,15 @@ flutter_launcher_icons:
 # reasonable padding since platforms center it), then run:
 #   dart run flutter_native_splash:create
 flutter_native_splash:
-  color: "#FFFFFF"
+  color: "#F8FAFC"
   image: assets/splash/splash.png
+  color_dark: "#0B0F14"
+  image_dark: assets/splash/splash_dark.png
   android_12:
+    color: "#F8FAFC"
     image: assets/splash/splash.png
-    color: "#FFFFFF"
+    color_dark: "#0B0F14"
+    image_dark: assets/splash/splash_dark.png
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
