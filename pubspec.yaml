@@ -48,8 +48,6 @@ dependencies:
   # Unique ids for categories / expenses
   uuid: ^4.5.3
 
-  # Design system requested by the user: https://fluttertailwind.com
-  flutter_tailwind_ui: ^0.0.50
   flutter_colorpicker: ^1.1.0
   flutter_iconpicker: ^4.0.3
   delightful_toast: ^1.1.0
