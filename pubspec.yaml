@@ -75,6 +75,9 @@ flutter_launcher_icons:
   android: true
   ios: true
   image_path: "assets/icon/icon.png"
+  adaptive_icon_background: "#0F172A"
+  adaptive_icon_foreground: "assets/icon/icon_foreground.png"
+  adaptive_icon_monochrome: "assets/icon/icon_foreground.png"
 
 # Native splash screen generator (dart run flutter_native_splash:create).
 # Drop the logo at assets/splash/splash.png (transparent background,
