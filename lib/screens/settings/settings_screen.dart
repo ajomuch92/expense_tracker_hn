@@ -4,7 +4,9 @@ import 'package:provider/provider.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/expense_provider.dart';
 import '../../providers/settings_provider.dart';
+import '../../services/ai_service.dart';
 import '../../widgets/app_toast.dart';
+import '../ai/ai_chat_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -67,6 +69,22 @@ class SettingsScreen extends StatelessWidget {
       return;
     }
     if (context.mounted) AppToast.success(context, context.tr('dataReset'));
+  }
+
+  Future<void> _clearAiConfig(BuildContext context) async {
+    final ok = await _confirm(
+      context,
+      title: context.trRead('confirmAiClear'),
+      body: context.trRead('confirmAiClearBody'),
+    );
+    if (!ok || !context.mounted) return;
+    try {
+      await AiConfig.clear();
+    } catch (_) {
+      if (context.mounted) AppToast.error(context, context.tr('unexpectedError'));
+      return;
+    }
+    if (context.mounted) AppToast.success(context, context.tr('aiConfigCleared'));
   }
 
   @override
@@ -143,6 +161,18 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 20),
+          _SectionLabel(context.tr('aiSection')),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: ListTile(
+              leading: const Icon(Icons.auto_awesome_rounded),
+              title: Text(context.tr('aiAssistant')),
+              subtitle: Text(context.tr('aiAssistantDesc')),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => AiChatScreen.open(context),
+            ),
+          ),
+          const SizedBox(height: 20),
           _SectionLabel(context.tr('data')),
           Card(
             child: Column(
@@ -159,6 +189,13 @@ class SettingsScreen extends StatelessWidget {
                   label: context.tr('resetAll'),
                   subtitle: context.tr('resetAllDesc'),
                   onTap: () => _resetAll(context),
+                ),
+                const Divider(height: 1),
+                _DangerTile(
+                  icon: Icons.key_off_rounded,
+                  label: context.tr('aiClearConfig'),
+                  subtitle: context.tr('aiClearConfigDesc'),
+                  onTap: () => _clearAiConfig(context),
                 ),
               ],
             ),

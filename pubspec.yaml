@@ -48,12 +48,12 @@ dependencies:
   # Unique ids for categories / expenses
   uuid: ^4.5.3
 
-  # Design system requested by the user: https://fluttertailwind.com
-  flutter_tailwind_ui: ^0.0.50
   flutter_colorpicker: ^1.1.0
   flutter_iconpicker: ^4.0.3
   delightful_toast: ^1.1.0
   flutter_simple_calculator: ^2.7.1
+  simple_connection_checker: 0.3.4
+  http: ^1.7.0
 
 dev_dependencies:
   flutter_test:
@@ -75,17 +75,24 @@ flutter_launcher_icons:
   android: true
   ios: true
   image_path: "assets/icon/icon.png"
+  adaptive_icon_background: "#0F172A"
+  adaptive_icon_foreground: "assets/icon/icon_foreground.png"
+  adaptive_icon_monochrome: "assets/icon/icon_foreground.png"
 
 # Native splash screen generator (dart run flutter_native_splash:create).
 # Drop the logo at assets/splash/splash.png (transparent background,
 # reasonable padding since platforms center it), then run:
 #   dart run flutter_native_splash:create
 flutter_native_splash:
-  color: "#FFFFFF"
+  color: "#F8FAFC"
   image: assets/splash/splash.png
+  color_dark: "#0B0F14"
+  image_dark: assets/splash/splash_dark.png
   android_12:
+    color: "#F8FAFC"
     image: assets/splash/splash.png
-    color: "#FFFFFF"
+    color_dark: "#0B0F14"
+    image_dark: assets/splash/splash_dark.png
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
