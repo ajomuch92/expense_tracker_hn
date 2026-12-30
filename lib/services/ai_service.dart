@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -325,6 +326,7 @@ AiRequest buildAiRequest(AiConfig c, String system, List<AiMessage> history, {bo
       body: {
         'model': c.model,
         'max_tokens': 16000,
+        'stream': true,
         'system': system,
         'messages': messages,
         if (tools)
@@ -340,6 +342,7 @@ AiRequest buildAiRequest(AiConfig c, String system, List<AiMessage> history, {bo
     headers: {'content-type': 'application/json', 'authorization': 'Bearer ${c.apiKey}'},
     body: {
       'model': c.model,
+      'stream': true,
       'messages': [
         {'role': 'system', 'content': system},
         ...messages,
@@ -433,17 +436,177 @@ AiMessage parseAiReply(AiConfig c, int status, String body) {
   return AiMessage(false, text, actions: actions);
 }
 
-// ponytail: one blocking request per turn, no streaming. Switch to SSE if
-// replies start feeling slow.
-Future<AiMessage> sendAiChat(AiConfig c, String system, List<AiMessage> history, {bool tools = true}) async {
-  final r = buildAiRequest(c, system, history, tools: tools);
-  final res = await http
-      .post(r.uri, headers: r.headers, body: jsonEncode(r.body))
-      .timeout(const Duration(seconds: 120));
-  final body = utf8.decode(res.bodyBytes, allowMalformed: true);
-  // Models without tool support reject the request: keep plain chat working.
-  if (tools && !c.isAnthropic && res.statusCode == 400 && body.toLowerCase().contains('tool')) {
-    return sendAiChat(c, system, [for (final m in history) AiMessage(m.fromUser, m.text, image: m.image, hasImage: m.hasImage)], tools: false);
+/// Rebuilds a streamed reply into the JSON body the provider would have sent
+/// without streaming, so [parseAiReply] stays the only parser.
+class _StreamedReply {
+  final bool isAnthropic;
+  _StreamedReply(this.isAnthropic);
+
+  final _blocks = <int, Map<String, Object?>>{};
+  final _calls = <({Object? index, String id, Map<String, String> function})>[];
+  final _text = StringBuffer();
+  Object? _stop;
+  bool _done = false;
+
+  String get text => _text.toString();
+
+  void add(String data) {
+    if (data == '[DONE]') {
+      _done = true;
+      return;
+    }
+    final Object? e;
+    try {
+      e = jsonDecode(data);
+    } on FormatException {
+      return; // keep-alives and other noise
+    }
+    if (e is! Map) return;
+    final error = e['error'];
+    if (error != null) {
+      throw AiException('${error is Map ? error['message'] ?? error['type'] : error}');
+    }
+    isAnthropic ? _addAnthropic(e) : _addOpenAi(e);
   }
-  return parseAiReply(c, res.statusCode, body);
+
+  void _addAnthropic(Map e) {
+    final index = e['index'];
+    final delta = e['delta'];
+    switch (e['type']) {
+      case 'content_block_start' when index is int:
+        final block = (e['content_block'] as Map).cast<String, Object?>();
+        _text.write(block['text'] ?? '');
+        _blocks[index] = {...block, 'json': ''};
+      case 'content_block_delta' when delta is Map:
+        final block = _blocks[index];
+        if (block == null) return;
+        if (delta['type'] == 'text_delta') {
+          block['text'] = '${block['text'] ?? ''}${delta['text']}';
+          _text.write(delta['text']);
+        } else if (delta['type'] == 'input_json_delta') {
+          block['json'] = '${block['json']}${delta['partial_json']}';
+        }
+      case 'message_delta' when delta is Map:
+        _stop = delta['stop_reason'] ?? _stop;
+      case 'message_stop':
+        _done = true;
+    }
+  }
+
+  void _addOpenAi(Map e) {
+    final choices = e['choices'];
+    if (choices is! List || choices.isEmpty) return;
+    final choice = choices.first as Map;
+    if (choice['finish_reason'] != null) {
+      _stop = choice['finish_reason'];
+      _done = true;
+    }
+    final delta = choice['delta'];
+    if (delta is! Map) return;
+    if (delta['content'] is String) _text.write(delta['content']);
+    for (final call in (delta['tool_calls'] as List? ?? const []).whereType<Map>()) {
+      final id = '${call['id'] ?? ''}';
+      final f = call['function'];
+      if (f is! Map) continue;
+      // Pieces of a call share its index, but some providers send whole calls
+      // that all have the same index (or none) and only differ by id.
+      var at = _calls.lastIndexWhere((c) => c.index == call['index']);
+      if (at < 0 || (id.isNotEmpty && id != _calls[at].id)) {
+        _calls.add((index: call['index'], id: id, function: {'name': '', 'arguments': ''}));
+        at = _calls.length - 1;
+      }
+      final target = _calls[at].function;
+      if (target['name']!.isEmpty) target['name'] = '${f['name'] ?? ''}';
+      final args = f['arguments'];
+      target['arguments'] = target['arguments']! + (args is String ? args : (args == null ? '' : jsonEncode(args)));
+    }
+  }
+
+  /// Throws when the connection ended before the reply did.
+  String toBody() {
+    if (!_done) throw const AiException('Incomplete response');
+    if (!isAnthropic) {
+      return jsonEncode({
+        'choices': [
+          {
+            'finish_reason': _stop,
+            'message': {
+              'content': text,
+              'tool_calls': [
+                for (final c in _calls) {'function': c.function},
+              ],
+            },
+          },
+        ],
+      });
+    }
+    Object? input(String json) {
+      try {
+        return jsonDecode(json.isEmpty ? '{}' : json);
+      } on FormatException {
+        return null; // becomes an invalid action
+      }
+    }
+
+    return jsonEncode({
+      'stop_reason': _stop,
+      'content': [
+        for (final b in _blocks.values)
+          {...b, if (b['type'] == 'tool_use') 'input': input(b['json'] as String)},
+      ],
+    });
+  }
+}
+
+/// Sends the conversation. [onText] gets the whole text so far every time
+/// more of the reply arrives.
+Future<AiMessage> sendAiChat(
+  AiConfig c,
+  String system,
+  List<AiMessage> history, {
+  bool tools = true,
+  void Function(String text)? onText,
+}) async {
+  // Longest silence allowed, before the reply starts or in the middle of it.
+  const patience = Duration(seconds: 120);
+  final r = buildAiRequest(c, system, history, tools: tools);
+  final client = http.Client();
+  try {
+    final request = http.Request('POST', r.uri)
+      ..headers.addAll(r.headers)
+      ..body = jsonEncode(r.body);
+    final res = await client.send(request).timeout(patience);
+    final chunks = res.stream.timeout(patience).transform(const Utf8Decoder(allowMalformed: true));
+
+    if (res.statusCode == 200 && (res.headers['content-type'] ?? '').contains('text/event-stream')) {
+      final reply = _StreamedReply(c.isAnthropic);
+      var shown = 0;
+      await for (final line in chunks.transform(const LineSplitter())) {
+        if (!line.startsWith('data:')) continue;
+        reply.add(line.substring(5).trim());
+        if (reply._text.length > shown) {
+          shown = reply._text.length;
+          onText?.call(reply.text.trimLeft());
+        }
+        if (reply._done) break; // some servers leave the connection open
+      }
+      return parseAiReply(c, 200, reply.toBody());
+    }
+
+    // Errors, and servers that ignore `stream`, answer with plain JSON.
+    final body = await chunks.join();
+    // Models without tool support reject the request: keep plain chat working.
+    if (tools && !c.isAnthropic && res.statusCode == 400 && body.toLowerCase().contains('tool')) {
+      return await sendAiChat(
+        c,
+        system,
+        [for (final m in history) AiMessage(m.fromUser, m.text, image: m.image, hasImage: m.hasImage)],
+        tools: false,
+        onText: onText,
+      );
+    }
+    return parseAiReply(c, res.statusCode, body);
+  } finally {
+    client.close();
+  }
 }

@@ -7,6 +7,8 @@ import 'package:expense_tracker_hn/models/expense.dart';
 import 'package:expense_tracker_hn/services/ai_service.dart';
 import 'package:expense_tracker_hn/utils/date_filter.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:toon_dart/toon_dart.dart';
 
 void main() {
@@ -179,6 +181,94 @@ void main() {
       throwsA(isA<AiException>().having((e) => e.message, 'message', 'HTTP 401: bad key')),
     );
     expect(() => parseAiReply(other, 502, '<html>'), throwsA(isA<AiException>()));
+  });
+
+  group('streaming', () {
+    const claude = AiConfig(apiKey: 'k', model: 'm', baseUrl: 'https://a.test');
+    const other = AiConfig(providerId: 'custom', apiKey: 'k', model: 'm', baseUrl: 'https://a.test');
+
+    // Sent 7 bytes at a time, so lines and accents arrive split.
+    Future<(AiMessage, List<String>)> stream(AiConfig c, List<Object> events) async {
+      final bytes = utf8.encode([for (final e in events) 'data: ${e is String ? e : jsonEncode(e)}\r\n\r\n'].join());
+      final seen = <String>[];
+      final reply = await http.runWithClient(
+        () => sendAiChat(c, 'sys', const [AiMessage(true, 'hola')], onText: seen.add),
+        () => MockClient.streaming((request, _) async => http.StreamedResponse(
+              Stream.fromIterable([
+                for (var i = 0; i < bytes.length; i += 7) bytes.sublist(i, i + 7 > bytes.length ? bytes.length : i + 7),
+              ]),
+              200,
+              headers: {'content-type': 'text/event-stream; charset=utf-8'},
+            )),
+      );
+      return (reply, seen);
+    }
+
+    final claudeEvents = <Object>[
+      {'type': 'message_start', 'message': {}},
+      {'type': 'content_block_start', 'index': 0, 'content_block': {'type': 'thinking', 'thinking': ''}},
+      {'type': 'content_block_start', 'index': 1, 'content_block': {'type': 'text', 'text': ''}},
+      {'type': 'ping'},
+      {'type': 'content_block_delta', 'index': 1, 'delta': {'type': 'text_delta', 'text': 'Categoría '}},
+      {'type': 'content_block_delta', 'index': 1, 'delta': {'type': 'text_delta', 'text': 'ñandú'}},
+      {'type': 'content_block_start', 'index': 2, 'content_block': {'type': 'tool_use', 'name': 'create_category', 'input': {}}},
+      {'type': 'content_block_delta', 'index': 2, 'delta': {'type': 'input_json_delta', 'partial_json': '{"name":'}},
+      {'type': 'content_block_delta', 'index': 2, 'delta': {'type': 'input_json_delta', 'partial_json': '"Café"}'}},
+      {'type': 'message_delta', 'delta': {'stop_reason': 'tool_use'}},
+      {'type': 'message_stop'},
+    ];
+
+    test('Anthropic text grows and tool calls are assembled', () async {
+      final (reply, seen) = await stream(claude, claudeEvents);
+      expect(seen, ['Categoría ', 'Categoría ñandú']);
+      expect(reply.text, 'Categoría ñandú');
+      expect(reply.actions.single.category, 'Café');
+      expect(reply.actions.single.status, AiActionStatus.pending);
+    });
+
+    test('OpenAI-compatible text grows and tool calls are assembled', () async {
+      Map<String, Object?> chunk(Map<String, Object?> delta, [String? finish]) => {
+            'choices': [
+              {'delta': delta, 'finish_reason': finish},
+            ],
+          };
+      Map<String, Object?> call(int index, String? id, String? name, String args) => chunk({
+            'tool_calls': [
+              {'index': index, 'id': id, 'function': {'name': name, 'arguments': args}},
+            ],
+          });
+      final (reply, seen) = await stream(other, [
+        chunk({'role': 'assistant', 'content': ''}),
+        chunk({'content': 'Ho'}),
+        chunk({'content': 'la'}),
+        call(0, 'a', 'create_category', '{"name":'),
+        call(0, null, null, '"Uno"}'),
+        call(0, 'b', 'create_category', '{"name":"Dos"}'), // same index, new id
+        chunk({}, 'tool_calls'),
+        '[DONE]',
+      ]);
+      expect(seen, ['Ho', 'Hola']);
+      expect(reply.actions.map((a) => a.category), ['Uno', 'Dos']);
+    });
+
+    test('a reply that is cut off or fails midway is an error', () async {
+      expect(stream(claude, claudeEvents.sublist(0, 6)), throwsA(isA<AiException>()));
+      expect(
+        stream(claude, [
+          ...claudeEvents.take(6),
+          {'type': 'error', 'error': {'type': 'overloaded_error', 'message': 'Overloaded'}},
+        ]),
+        throwsA(isA<AiException>().having((e) => e.message, 'message', 'Overloaded')),
+      );
+    });
+
+    test('servers that ignore streaming still work', () async {
+      final reply = await http.runWithClient(
+        () => sendAiChat(other, 'sys', const [AiMessage(true, 'hola')]),
+        () => MockClient((_) async => http.Response('{"choices":[{"message":{"content":"Hi"}}]}', 200)),
+      );
+      expect(reply.text, 'Hi');
+    });
   });
 
   test('config needs https and a real account id', () {

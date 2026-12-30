@@ -54,6 +54,9 @@ class _AiChatScreenState extends State<AiChatScreen> {
   final _input = TextEditingController();
   bool _waiting = false;
 
+  /// The reply so far, while it is still arriving.
+  String _partial = '';
+
   /// This month and the five before it.
   static DateRange _defaultRange() {
     final now = DateTime.now();
@@ -95,11 +98,19 @@ class _AiChatScreenState extends State<AiChatScreen> {
       _messages.add(AiMessage(true, text, image: photo));
       _input.clear();
       _photo = null;
+      _partial = '';
       _waiting = true;
     });
     try {
       if (!await SimpleConnectionChecker.isConnectedToInternet()) throw AiException(offline);
-      _messages.add(await sendAiChat(_config, system, _messages));
+      _messages.add(await sendAiChat(
+        _config,
+        system,
+        _messages,
+        onText: (text) {
+          if (mounted) setState(() => _partial = text);
+        },
+      ));
     } catch (e) {
       if (!mounted) return;
       // Undo the turn so the question can be edited and resent.
@@ -339,7 +350,9 @@ class _AiChatScreenState extends State<AiChatScreen> {
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                       itemCount: _messages.length + (_waiting ? 1 : 0),
                       itemBuilder: (context, i) {
-                        if (_waiting && i == 0) return const _Typing();
+                        if (_waiting && i == 0) {
+                          return _partial.isEmpty ? const _Typing() : _Bubble(message: AiMessage(false, _partial));
+                        }
                         final m = _messages[_messages.length - 1 - (i - (_waiting ? 1 : 0))];
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
