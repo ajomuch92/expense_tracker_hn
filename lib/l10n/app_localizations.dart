@@ -217,9 +217,9 @@ class AppStrings {
     },
     'confirmResetAllBody': {
       'es':
-          'Esta acción no se puede deshacer. Se eliminarán todos los gastos y categorías, dejando solo las categorías por defecto.',
+          'Esta acción no se puede deshacer. Se eliminarán todos los gastos, categorías y conversaciones con la IA, dejando solo las categorías por defecto.',
       'en':
-          'This action cannot be undone. All expenses and categories will be removed, leaving only the default categories.',
+          'This action cannot be undone. All expenses, categories and AI conversations will be removed, leaving only the default categories.',
     },
     'expensesCleared': {'es': 'Gastos eliminados', 'en': 'Expenses deleted'},
     'dataReset': {'es': 'Datos restablecidos', 'en': 'Data reset'},
@@ -243,9 +243,9 @@ class AppStrings {
     },
     'aiPrivacyNote': {
       'es':
-          'Al chatear se envía al proveedor un resumen de tus gastos (totales, categorías, presupuestos y notas de los gastos más grandes). La API key se guarda solo en este dispositivo.',
+          'Al chatear se envían al proveedor los gastos del período que elijas (montos, fechas, categorías, presupuestos y notas) y las fotos que adjuntes. La API key y las conversaciones se guardan solo en este dispositivo; las fotos no se guardan.',
       'en':
-          'Chatting sends the provider a summary of your expenses (totals, categories, budgets and the notes of your largest expenses). The API key is stored only on this device.',
+          'Chatting sends the provider the expenses in the dates you choose (amounts, dates, categories, budgets and notes) and any photos you attach. The API key and conversations are stored only on this device; photos are not saved.',
     },
     'aiTestAndSave': {'es': 'Probar y guardar', 'en': 'Test and save'},
     'aiRemove': {'es': 'Quitar configuración', 'en': 'Remove setup'},
@@ -288,6 +288,32 @@ class AppStrings {
       'en': 'How am I doing compared with last month?',
     },
     'aiSuggestion3': {'es': '¿Dónde puedo recortar gastos?', 'en': 'Where can I cut back?'},
+    'aiSharedRange': {'es': 'Gastos del %s al %s', 'en': 'Expenses from %s to %s'},
+    'aiChangeRange': {'es': 'Cambiar fechas', 'en': 'Change dates'},
+    'aiHistory': {'es': 'Conversaciones', 'en': 'Conversations'},
+    'aiNoHistory': {'es': 'Aún no tienes conversaciones guardadas', 'en': "You don't have saved conversations yet"},
+    'aiNewChat': {'es': 'Nueva conversación', 'en': 'New conversation'},
+    'confirmDeleteChat': {'es': '¿Eliminar esta conversación?', 'en': 'Delete this conversation?'},
+    'aiAttachPhoto': {'es': 'Adjuntar foto', 'en': 'Attach photo'},
+    'aiRemovePhoto': {'es': 'Quitar foto', 'en': 'Remove photo'},
+    'aiTakePhoto': {'es': 'Tomar foto', 'en': 'Take photo'},
+    'aiPickPhoto': {'es': 'Elegir de la galería', 'en': 'Choose from gallery'},
+    'aiPhoto': {'es': 'Foto', 'en': 'Photo'},
+    'aiPhotoFailed': {'es': 'No se pudo abrir la foto', 'en': "Couldn't open the photo"},
+    'aiPhotoPrompt': {'es': 'Registra el gasto de esta foto', 'en': 'Record the expense in this photo'},
+    'aiActionBudget': {'es': 'Presupuesto mensual', 'en': 'Monthly budget'},
+    'aiActionCategory': {'es': 'Nueva categoría', 'en': 'New category'},
+    'aiActionExpense': {'es': 'Nuevo gasto', 'en': 'New expense'},
+    'aiConfirm': {'es': 'Confirmar', 'en': 'Confirm'},
+    'aiDiscard': {'es': 'Descartar', 'en': 'Discard'},
+    'aiApplied': {'es': 'Guardado', 'en': 'Saved'},
+    'aiDiscarded': {'es': 'Descartado', 'en': 'Discarded'},
+    'aiInvalid': {'es': 'Propuesta no válida', 'en': 'Invalid proposal'},
+    'aiCategoryMissing': {
+      'es': 'La categoría "%s" no existe. Créala primero.',
+      'en': 'Category "%s" does not exist. Create it first.',
+    },
+    'aiCategoryExists': {'es': 'La categoría "%s" ya existe', 'en': 'Category "%s" already exists'},
   };
 
   static String of(BuildContext context, String key, [List<String>? args]) =>
