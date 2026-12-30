@@ -2,6 +2,7 @@ import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 
+import '../models/ai_conversation.dart';
 import '../models/category.dart';
 import '../models/expense.dart';
 
@@ -22,14 +23,26 @@ class DbHelper {
   Future<Database> _initDb() async {
     final dbPath = await getDatabasesPath();
     final path = join(dbPath, 'expense_tracker.db');
-    return openDatabase(path, version: 2, onCreate: _onCreate, onUpgrade: _onUpgrade);
+    return openDatabase(path, version: 3, onCreate: _onCreate, onUpgrade: _onUpgrade);
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
     if (oldVersion < 2) {
       await db.execute('ALTER TABLE categories ADD COLUMN description TEXT');
     }
+    if (oldVersion < 3) await db.execute(_createConversations);
   }
+
+  static const _createConversations = '''
+      CREATE TABLE ai_conversations (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        range_start TEXT NOT NULL,
+        range_end TEXT NOT NULL,
+        messages TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    ''';
 
   Future<void> _onCreate(Database db, int version) async {
     await db.execute('''
@@ -54,6 +67,7 @@ class DbHelper {
         FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE CASCADE
       )
     ''');
+    await db.execute(_createConversations);
     for (final category in buildDefaultCategories()) {
       await db.insert('categories', category.toMap());
     }
@@ -114,6 +128,35 @@ class DbHelper {
     await db.delete('expenses', where: 'id = ?', whereArgs: [id]);
   }
 
+  // ----------------- AI conversations -----------------
+
+  /// Newest first, without their messages.
+  Future<List<AiConversation>> getConversations() async {
+    final db = await database;
+    final rows = await db.query(
+      'ai_conversations',
+      columns: ['id', 'title', 'range_start', 'range_end', 'updated_at'],
+      orderBy: 'updated_at DESC',
+    );
+    return rows.map(AiConversation.fromMap).toList();
+  }
+
+  Future<AiConversation?> getConversation(String id) async {
+    final db = await database;
+    final rows = await db.query('ai_conversations', where: 'id = ?', whereArgs: [id]);
+    return rows.isEmpty ? null : AiConversation.fromMap(rows.first);
+  }
+
+  Future<void> saveConversation(AiConversation c) async {
+    final db = await database;
+    await db.insert('ai_conversations', c.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<void> deleteConversation(String id) async {
+    final db = await database;
+    await db.delete('ai_conversations', where: 'id = ?', whereArgs: [id]);
+  }
+
   // ----------------- Bulk / reset -----------------
 
   /// Deletes every expense, leaving categories untouched.
@@ -122,13 +165,14 @@ class DbHelper {
     await db.delete('expenses');
   }
 
-  /// Wipes all data (expenses + categories) and reseeds the default
+  /// Wipes all data (expenses, categories, AI chats) and reseeds the default
   /// categories, restoring the app to its first-launch state.
   Future<void> resetAllData() async {
     final db = await database;
     await db.transaction((txn) async {
       await txn.delete('expenses');
       await txn.delete('categories');
+      await txn.delete('ai_conversations');
       for (final category in buildDefaultCategories()) {
         await txn.insert('categories', category.toMap());
       }
