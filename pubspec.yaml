@@ -54,6 +54,8 @@ dependencies:
   flutter_simple_calculator: ^2.7.1
   simple_connection_checker: 0.3.4
   http: ^1.7.0
+  toon_dart: ^1.0.0+4
+  image_picker: ^1.2.4
 
 dev_dependencies:
   flutter_test:
@@ -67,6 +69,7 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   flutter_launcher_icons: ^0.14.4
   flutter_native_splash: ^2.4.7
+  sqflite_common_ffi: ^2.4.8
 
 # App icon generator (dart run flutter_launcher_icons). Drop a 1024x1024
 # square PNG (no rounded corners baked in) at assets/icon/icon.png, then run:

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:simple_connection_checker/simple_connection_checker.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../models/ai_conversation.dart';
 import '../../services/ai_service.dart';
 import '../../widgets/app_toast.dart';
 
@@ -68,7 +69,7 @@ class _AiConfigScreenState extends State<AiConfigScreen> {
       // A one-word round trip proves the key, model and URL before saving.
       await sendAiChat(config, 'This is a connection test. Reply with the single word OK.', const [
         AiMessage(true, 'ping'),
-      ]);
+      ], tools: false);
       await config.save();
       if (!mounted) return;
       AppToast.success(context, saved);
